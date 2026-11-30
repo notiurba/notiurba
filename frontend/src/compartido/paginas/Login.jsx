@@ -7,7 +7,7 @@ import { guardarToken } from '../auth/sesion'
 import { destinoTrasAutenticacion, estadoRetornoReporte } from '../auth/retornoReporte'
 import Aviso from '../componentes/avisos/Aviso'
 import Boton from '../componentes/Boton'
-import IndicadorCarga from '../componentes/IndicadorCarga'
+import VentanaCarga from '../componentes/VentanaCarga'
 import CabeceraAuth from '../componentes/acceso/CabeceraAuth'
 import Campo from '../componentes/formulario/Campo'
 import CampoPassword from '../componentes/formulario/CampoPassword'
@@ -128,11 +128,10 @@ export default function Login() {
         {bloqueoHasta ? (
           <BotonEsperando key={bloqueoHasta} fin={bloqueoHasta} alTerminar={terminarBloqueo} />
         ) : (
-          <Boton type="submit" cargando={enviando} textoCargando="Iniciando sesión…">
+          <Boton type="submit">
             Iniciar sesión
           </Boton>
         )}
-        {enviando && <IndicadorCarga texto="Iniciando sesión…" />}
 
         <Separador texto="O ingrese con" />
 
@@ -140,6 +139,7 @@ export default function Login() {
 
         <PieAuth texto="¿Aún no tiene cuenta?" enlace="Regístrese" to="/registro" state={retorno} />
       </form>
+      {enviando && <VentanaCarga variante="login" />}
     </LayoutAuth>
   )
 }

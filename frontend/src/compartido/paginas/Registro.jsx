@@ -7,7 +7,7 @@ import { obtenerBarrios, obtenerTiposDocumento } from '../api/catalogos'
 import Aviso from '../componentes/avisos/Aviso'
 import EstadoCarga from '../componentes/avisos/EstadoCarga'
 import Boton from '../componentes/Boton'
-import IndicadorCarga from '../componentes/IndicadorCarga'
+import VentanaCarga from '../componentes/VentanaCarga'
 import EncabezadoPantalla from '../componentes/EncabezadoPantalla'
 import FormularioPantalla from '../componentes/formulario/FormularioPantalla'
 import LayoutAuth from '../componentes/acceso/LayoutAuth'
@@ -41,6 +41,7 @@ export default function Registro() {
   const [paso, setPaso] = useState(1)
   const encabezadoPaso = useRef(null)
   const pasoAnterior = useRef(paso)
+  const formularioConErrorApi = useRef(null)
   const [avisoAbierto, setAvisoAbierto] = useState(false)
   const { datos, errores, setErrores, cambiar, errorDeCampo } = useFormulario(DATOS_INICIALES)
   const [errorGeneral, setErrorGeneral] = useState('')
@@ -55,6 +56,13 @@ export default function Registro() {
     encabezadoPaso.current?.focus()
   }, [paso])
 
+  useEffect(() => {
+    if (enviando) return
+    const formulario = formularioConErrorApi.current
+    formularioConErrorApi.current = null
+    formulario?.querySelector('[aria-invalid="true"]')?.focus()
+  }, [enviando, errores])
+
   function continuar(evento) {
     evento.preventDefault()
     const encontrados = validarPasoDatos(datos)
@@ -65,9 +73,10 @@ export default function Registro() {
 
   // Si la API rechaza un campo (por ejemplo «documento ya registrado»), se muestra bajo esa
   // casilla y, si pertenece al paso 1, se vuelve a ese paso. Sin `campo`, va el aviso general.
-  function mostrarErrorApi(error) {
+  function mostrarErrorApi(error, formulario) {
     if (errorDeCampo(error)) {
       if (CAMPOS_PASO_DATOS.includes(error.campo)) setPaso(1)
+      formularioConErrorApi.current = formulario
     } else {
       setErrorGeneral(error.mensaje ?? MENSAJE_ERROR_GENERAL)
     }
@@ -75,6 +84,7 @@ export default function Registro() {
 
   async function crearCuenta(evento) {
     evento.preventDefault()
+    const formulario = evento.currentTarget
     if (!barrios.datos?.length) {
       setErrorGeneral('No pudimos cargar la lista de barrios. Inténtelo de nuevo en un momento.')
       return
@@ -95,7 +105,7 @@ export default function Registro() {
       await registrarCuenta(armarSolicitudRegistro(datos))
       navigate('/verificar-correo', { replace: true, state: { correo: datos.correo.trim(), ...retorno } })
     } catch (error) {
-      mostrarErrorApi(error)
+      mostrarErrorApi(error, formulario)
       setEnviando(false)
     }
   }
@@ -130,8 +140,6 @@ export default function Registro() {
             <Boton
               type="submit"
               disabled={paso === 1 ? !tiposListos : !barrios.datos?.length}
-              cargando={enviando}
-              textoCargando="Creando cuenta…"
             >
               {paso === 1 ? 'Continuar' : 'Crear cuenta'}
             </Boton>
@@ -152,7 +160,6 @@ export default function Registro() {
             {errorGeneral}
           </Aviso>
         )}
-        {enviando && <IndicadorCarga texto="Creando su cuenta…" />}
 
         <EstadoCarga cargando={tipos.cargando} fallo={tipos.error} />
         {tipos.datos?.length === 0 && <Aviso variante="alerta">No hay tipos de documento disponibles para continuar.</Aviso>}
@@ -174,6 +181,7 @@ export default function Registro() {
     </LayoutAuth>
     </div>
     {avisoAbierto && <DialogoAvisoPrivacidad alCerrar={() => setAvisoAbierto(false)} />}
+    {enviando && <VentanaCarga variante="registro" />}
     </LimiteDireccionContexto>
   )
 }

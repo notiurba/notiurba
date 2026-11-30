@@ -6,7 +6,7 @@ import { CanalOficial } from '../componentes/ResultadoCorreo'
 import VistaPreviaMensaje from '../componentes/VistaPreviaMensaje'
 import Aviso from '../../compartido/componentes/avisos/Aviso'
 import Boton from '../../compartido/componentes/Boton'
-import IndicadorCarga from '../../compartido/componentes/IndicadorCarga'
+import VentanaCarga from '../../compartido/componentes/VentanaCarga'
 import Casilla from '../../compartido/componentes/formulario/Casilla'
 import EncabezadoPantalla from '../../compartido/componentes/EncabezadoPantalla'
 import FormularioPantalla from '../../compartido/componentes/formulario/FormularioPantalla'
@@ -195,7 +195,7 @@ export default function PasoConfirmacion() {
 
   return <>
     <EncabezadoPantalla titulo="Nuevo reporte" atras={guardado ? '/app/reportes' : '/reportar/detalles'} />
-    <FormularioPantalla alEnviar={pedirEnvio} acciones={<Boton type="submit" disabled={!ruta || !autorizaEnvio || !archivosListos || faltaFoto || preparando || (!guardado && (consulta.cargando || Boolean(consulta.error)))} cargando={enviando} textoCargando={textoProgreso}><IconoCorreo tamano={20} />{accion}</Boton>}>
+    <FormularioPantalla alEnviar={pedirEnvio} acciones={<Boton type="submit" disabled={!ruta || !autorizaEnvio || !archivosListos || faltaFoto || preparando || (!guardado && (consulta.cargando || Boolean(consulta.error)))}><IconoCorreo tamano={20} />{accion}</Boton>}>
       <PasosBarra paso={4} total={4} etiqueta="Revisar y confirmar" />
       <h2 className="reportar__titulo">{guardado ? 'Su reporte está guardado' : 'Revise su reporte'}</h2>
       {guardado ? <>
@@ -219,7 +219,6 @@ export default function PasoConfirmacion() {
       {faltaFoto && <Aviso variante="alerta" titulo={TEXTOS_FOTO_NECESARIA.titulo}>{TEXTOS_FOTO_NECESARIA.texto}{' '}
         <button type="button" className="enlace-boton" onClick={agregarFoto}>{TEXTOS_FOTO_NECESARIA.accion}</button></Aviso>}
       {error && <Aviso variante="error" titulo={guardado ? 'Su reporte quedó guardado; falta terminar' : 'No pudimos guardar el reporte'}>{error}</Aviso>}
-      {enviando && <IndicadorCarga texto={textoProgreso} />}
       <Casilla id="autorizaEnvio" checked={autorizaEnvio} disabled={enviando} error={errorAutorizacion} onChange={e => { setAceptacion(e.target.checked ? claveAceptacion : null); setErrorAutorizacion('') }}>
         {ruta?.simulada
           ? <>Autorizo a NotiUrba a guardar este reporte ficticio para la demostración. No se enviará a ninguna entidad. <EnlacePrivacidad nuevaPestana /></>
@@ -227,19 +226,20 @@ export default function PasoConfirmacion() {
       </Casilla>
       <p className="reportar__mensaje">Este código es de NotiUrba para su seguimiento. El radicado oficial lo asigna la entidad.</p>
     </FormularioPantalla>
-    <HojaConfirmacion abierta={Boolean(hoja)} alCancelar={() => !ocupado.current && setHoja('')} alConfirmar={() => enviar()} icono={<IconoCorreo tamano={30} />} tono="info" titulo={hoja} texto={ruta?.simulada ? 'Guardaremos un reporte ficticio y simularemos el envío. No se contactará a ninguna entidad.' : ruta?.permiteCorreo ? 'Guardaremos su reporte y lo enviaremos a ' + ruta.entidad + '. Verá el resultado en la siguiente pantalla.' : 'Guardaremos su reporte. Esta entidad atiende por otro canal; en la siguiente pantalla verá cuál.'} textoConfirmar="Confirmar" textoCancelar="Volver" cargando={enviando} textoCargando={textoProgreso} />
+    <HojaConfirmacion abierta={Boolean(hoja) && !enviando} alCancelar={() => !ocupado.current && setHoja('')} alConfirmar={() => enviar()} icono={<IconoCorreo tamano={30} />} tono="info" titulo={hoja} texto={ruta?.simulada ? 'Guardaremos un reporte ficticio y simularemos el envío. No se contactará a ninguna entidad.' : ruta?.permiteCorreo ? 'Guardaremos su reporte y lo enviaremos a ' + ruta.entidad + '. Verá el resultado en la siguiente pantalla.' : 'Guardaremos su reporte. Esta entidad atiende por otro canal; en la siguiente pantalla verá cuál.'} textoConfirmar="Confirmar" textoCancelar="Volver" />
     {/* Tocar fuera solo cierra la hoja: el borrador se descarta únicamente con «Cancelar reporte». */}
-    <HojaInferior abierta={Boolean(avisoParecido)} alCerrar={() => !ocupado.current && setParecido(null)}
+    <HojaInferior abierta={Boolean(avisoParecido) && !enviando} alCerrar={() => !ocupado.current && setParecido(null)}
       icono={<IconoAlerta tamano={30} />} tono="alerta" titulo={avisoParecido?.titulo}
       texto={avisoParecido && <>{avisoParecido.texto}{avisoParecido.codigo && <>{' '}
         <Link to={'/app/reportes/' + avisoParecido.codigo}>Ver el reporte {avisoParecido.codigo}</Link></>}</>}>
-      <Boton onClick={() => enviar(true)} cargando={enviando} textoCargando={textoProgreso}>Enviar de todas maneras</Boton>
-      <Boton variante="texto" onClick={cancelarReporte} disabled={enviando}>Cancelar reporte</Boton>
+      <Boton onClick={() => enviar(true)}>Enviar de todas maneras</Boton>
+      <Boton variante="texto" onClick={cancelarReporte}>Cancelar reporte</Boton>
     </HojaInferior>
     <HojaInferior abierta={Boolean(avisoLimite)} alCerrar={() => setLimite(null)} icono={<IconoAlerta tamano={30} />}
       tono="alerta" titulo={avisoLimite?.titulo} texto={avisoLimite?.texto}>
       <Boton onClick={() => setLimite(null)}>Entendido</Boton>
       <Boton variante="texto" to="/app/reportes">Ver mis reportes</Boton>
     </HojaInferior>
+    {enviando && <VentanaCarga variante="reporte" progreso={textoProgreso} />}
   </>
 }
